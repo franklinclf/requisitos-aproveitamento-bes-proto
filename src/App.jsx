@@ -349,7 +349,7 @@ const App = () => {
                 <div className="p-4 border-b border-gray-700">
                     <div className="flex items-center justify-between">
                         <div className={`${sidebarExpandida ? 'block' : 'hidden'}`}>
-                            <h1 className="text-xl font-bold">Sistema BES</h1>
+                            <h1 className="text-xl font-bold">Nexus - SAA</h1>
                             <p className="text-sm text-gray-400 mt-1">Aproveitamento Acadêmico</p>
                         </div>
                         <button
@@ -3158,7 +3158,7 @@ const App = () => {
                         <div className="flex items-center justify-between">
                             <div>
                                 <h1 className="text-xl font-semibold">
-                                    Sistema de Aproveitamento Acadêmico - BES/UFRN
+                                    Sistema de Aproveitamento Acadêmico (SAA) - BES/UFRN
                                 </h1>
                                 <p className="text-sm text-gray-600">
                                     Bem-vindo(a), {usuario.nome} - Perfil: <span
