@@ -1903,28 +1903,26 @@ const App = () => {
         const [novosDocumentos, setNovosDocumentos] = useState([]);
         const [enviandoResposta, setEnviandoResposta] = useState(false);
 
-        const handleAcao = () => {
-            if (!acao) {
-                addNotificacao('aviso', 'Selecione uma ação antes de prosseguir');
-                return;
-            }
+        const handleAcao = (novaAcao, comentario) => {
+            // Usar comentário padrão apenas para aprovação se não houver comentário
+            const comentarioFinal = comentario && comentario.trim()
+                ? comentario
+                : (novaAcao === 'aprovado' ? 'Solicitação aprovada conforme análise da documentação.' : '');
 
-            // Validação específica para rejeição
-            if (acao === 'rejeitado' && !novoComentario) {
-                addNotificacao('erro', 'É obrigatório adicionar uma justificativa para rejeição');
-                return;
-            }
+            // Executar a atualização
+            onUpdateStatus(solicitacao.id, novaAcao, comentarioFinal);
 
-            // Preparar comentário baseado na ação
-            let comentario = novoComentario;
-            if (!comentario) {
-                comentario = acao === 'aprovado' ? 'Solicitação aprovada conforme análise da documentação.' :
-                    acao === 'revisao' ? 'Necessário ajustes na documentação apresentada.' :
-                        'Solicitação rejeitada.';
-            }
+            // Mensagem de sucesso
+            const mensagens = {
+                'aprovado': 'Solicitação aprovada com sucesso',
+                'revisao': 'Solicitação enviada para revisão. O aluno receberá notificação.',
+                'rejeitado': 'Solicitação rejeitada'
+            };
 
-            onUpdateStatus(solicitacao.id, acao, comentario);
-            addNotificacao('sucesso', `Solicitação ${acao === 'aprovado' ? 'aprovada' : acao === 'revisao' ? 'enviada para revisão' : 'rejeitada'} com sucesso`);
+            addNotificacao('sucesso', mensagens[novaAcao] || 'Solicitação atualizada');
+
+            // Limpar comentário após ação
+            setNovoComentario('');
         };
 
         const handleResponderRevisao = async () => {
@@ -2179,7 +2177,6 @@ const App = () => {
                         )}
                     </div>
 
-                    {/* Ações - apenas para secretário/coordenador em solicitações pendentes/revisão */}
                     {perfil !== 'aluno' && (solicitacao.status === 'pendente' || solicitacao.status === 'revisao') && (
                         <div className="border-t pt-4">
                             <h4 className="font-semibold mb-3">Análise da Solicitação</h4>
@@ -2189,7 +2186,7 @@ const App = () => {
                                 <textarea
                                     className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
                                     rows="3"
-                                    placeholder="Adicione um comentário sobre a análise (obrigatório para rejeição)..."
+                                    placeholder="Adicione um comentário sobre a análise (obrigatório para rejeição e solicitar ajustes)..."
                                     value={novoComentario}
                                     onChange={(e) => setNovoComentario(e.target.value)}
                                 />
@@ -2198,34 +2195,41 @@ const App = () => {
                             <div className="flex gap-3 justify-end">
                                 <button
                                     onClick={() => {
-                                        setAcao('aprovado');
-                                        setTimeout(handleAcao, 100);
-                                    }}
-                                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-                                >
-                                    <Check size={20}/>
-                                    Aprovar Solicitação
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        setAcao('revisao');
-                                        setTimeout(handleAcao, 100);
+                                        if (!novoComentario.trim()) {
+                                            addNotificacao('erro', 'É obrigatório adicionar um comentário ao solicitar ajustes');
+                                            return;
+                                        }
+                                        handleAcao('revisao', novoComentario);
                                     }}
                                     className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
                                 >
                                     <Edit size={20}/>
                                     Solicitar Ajustes
                                 </button>
-                                <button
-                                    onClick={() => {
-                                        setAcao('rejeitado');
-                                        setTimeout(handleAcao, 100);
-                                    }}
-                                    className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                                >
-                                    <X size={20}/>
-                                    Rejeitar
-                                </button>
+                                {perfil === 'coordenador' && (
+                                    <>
+                                        <button
+                                            onClick={() => {
+                                                if (!novoComentario.trim()) {
+                                                    addNotificacao('erro', 'É obrigatório adicionar uma justificativa para rejeição');
+                                                    return;
+                                                }
+                                                handleAcao('rejeitado', novoComentario);
+                                            }}
+                                            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                                        >
+                                            <X size={20}/>
+                                            Rejeitar
+                                        </button>
+                                        <button
+                                            onClick={() => handleAcao('aprovado', novoComentario)}
+                                            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                                        >
+                                            <Check size={20}/>
+                                            Aprovar Solicitação
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         </div>
                     )}
@@ -2559,7 +2563,7 @@ const App = () => {
                                 >
                                     Analisar Detalhes
                                 </button>
-                                {sol.status === 'pendente' && (
+                                {sol.status === 'pendente' && perfil === 'coordenador' && (
                                     <>
                                         <button
                                             onClick={() => handleAcaoRapida(sol, 'aprovar')}
